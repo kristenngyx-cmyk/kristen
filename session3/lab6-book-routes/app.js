@@ -1,12 +1,15 @@
 const express = require('express');
 const sql = require('mssql');
 
+require('dotenv').config({
+    path: '../../.env'
+});
+
 const dbConfig = {
-  user: 'kristenng',
-  password: '***REMOVED***',
-  server: 'localhost',         
-  database: 'NPBookstore',
-  port: 1433,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  server: process.env.DB_SERVER,
+  database: process.env.DB_DATABASE,
   options: {
     encrypt: false,
     trustServerCertificate: true
@@ -19,15 +22,23 @@ app.use(express.json());
 const poolPromise = new sql.ConnectionPool(dbConfig).connect();
 
 app.get('/books', async (req, res) => {
+  const { title } = req.query;
+  let connection;
   try {
-    const pool = await poolPromise;
-    const result = await pool.request().query(
-      'SELECT ISBN, Title, YearPublish FROM Book'
-    );
+    connection = await sql.connect(dbConfig);
+    const request = connection.request();
+    let query = 'SELECT ISBN, Title, YearPublish, PublisherID, BookCat FROM Book';
+    if (title) {
+      query += " WHERE Title LIKE '%' + @title + '%'";
+      request.input('title', sql.VarChar(200), title);
+    }
+    const result = await request.query(query);
     res.status(200).json(result.recordset);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Database error' });
+    res.status(500).json({ error: 'Server error' });
+  } finally {
+    if (connection) await connection.close();
   }
 });
 
