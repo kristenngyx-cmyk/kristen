@@ -4,15 +4,21 @@ const sql = require('mssql');
 const app = express();
 app.use(express.json());
 
+const path = require('path');
+
+require('dotenv').config({
+    path: path.resolve(__dirname, '../../.env')
+});
+
 const dbConfig = {
-  user: 'kristenng',
-  password: '***REMOVED***',
-  server: 'localhost',      
-  database: 'NPBookstore',
-  options: {
-    encrypt: false,              
-    trustServerCertificate: true 
-  }
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    server: process.env.DB_SERVER,
+    database: process.env.DB_DATABASE,
+    options: {
+        encrypt: false,
+        trustServerCertificate: true
+    }
 };
 
 async function checkAvailable(isbn, copyNo) {
