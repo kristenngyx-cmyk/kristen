@@ -8,6 +8,14 @@ const copySchema = Joi.object({
   copyNo: Joi.number().integer().min(1).required()
 });
 
+const addCopySchema = Joi.object({
+  isbn: Joi.string().length(10).required(),
+  copyNo: Joi.number().integer().min(1).max(255).required(),
+  rentalRate: Joi.number().min(2.5).max(SMALLMONEY_MAX).required()
+});
+
+const bookModel = require('../models/bookModel');
+
 function parseKey(req, res) {
   const isbn = String(req.params.isbn).toUpperCase();
   const copyNo = Number(req.params.copyNo);
@@ -110,4 +118,27 @@ async function returnCopy(req, res) {
   }
 }
 
-module.exports = { getCopy, updateRate, deleteCopy, rentCopy, returnCopy };
+async function createCopy(req, res) {
+  const body = req.body || {};            
+  const { error, value } = addCopySchema.validate({
+    isbn: req.params.isbn,                
+    copyNo: body.copyNo,                 
+    rentalRate: body.rentalRate,         
+  });
+  if (error) return res.status(400).json({ error: error.details[0].message });
+  try {
+    const book = await bookModel.getBookByIsbn(value.isbn);
+    if (book === null) return res.status(404).json({ error: 'Not found' });
+
+    const existing = await bookCopyModel.getCopy(value.isbn, value.copyNo);
+    if (existing !== null) return res.status(409).json({ error: 'Copy already exists' });
+    
+    const copy = await bookCopyModel.addCopy(value.isbn, value.copyNo, value.rentalRate);
+    res.status(201).json(copy);  
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }   
+}
+
+module.exports = { getCopy, updateRate, deleteCopy, rentCopy, returnCopy, createCopy };

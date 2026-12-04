@@ -18,7 +18,7 @@ async function getBookByIsbn(isbn) {
   const result = await pool.request()
     .input('isbn', sql.Char(10), isbn)
     .query('SELECT ISBN, Title, YearPublish FROM Book WHERE ISBN = @isbn');
-  return result.recordset[0];
+  return result.recordset[0] || null;
 }
 
 async function createBook({ isbn, title, yearPublish, publisherId, bookCat, authorId }) {

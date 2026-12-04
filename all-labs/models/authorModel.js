@@ -12,7 +12,7 @@ async function getAuthorById(id) {
   const result = await pool.request()
     .input('id', sql.Int, id)
     .query('SELECT AuthorID, Name FROM Author WHERE AuthorID = @id');
-  return result.recordset[0];
+  return result.recordset[0] || null;
 }
 
 async function createAuthor(id, name) {
